@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FANTASY GAMES - Play Car, Horror & Bike Games</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}
+body{background:#000;color:#fff}
+header{padding:16px 20px;display:flex;justify-content:space-between;align-items:center;background:#0a0a0a;border-bottom:3px solid #FFD400;position:sticky;top:0;z-index:10}
+.logo{font-size:26px;font-weight:900;letter-spacing:1px}.logo span{color:#FFD400}
+nav a{color:#fff;text-decoration:none;margin-left:16px;font-weight:bold;font-size:14px}
+nav a:hover{color:#FFD400}
+.hero{text-align:center;padding:70px 20px;background:linear-gradient(135deg,#000 0%,#1a1500 50%,#FFD400 130%);border-bottom:3px solid #FFD400}
+.hero h1{font-size:48px;line-height:1.1}.hero h1 span{color:#FFD400}
+.hero p{margin:16px 0;color:#ddd;font-size:17px}
+.hero a{display:inline-block;padding:15px 32px;background:#FFD400;color:#000;font-weight:900;border-radius:30px;text-decoration:none;font-size:17px;box-shadow:0 0 25px #FFD40066}
+.wrap{max-width:1050px;margin:auto;padding:35px 15px}
+.wrap h2{text-align:center;font-size:32px;margin-bottom:8px}.wrap h2 span{color:#FFD400}
+.sub{text-align:center;color:#aaa;margin-bottom:28px}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+.card{background:#111;border-radius:20px;overflow:hidden;border:2px solid #222;transition:0.3s}
+.card:hover{border-color:#FFD400;transform:translateY(-5px);box-shadow:0 10px 30px #FFD40033}
+.card img{width:100%;height:180px;object-fit:cover}
+.body{padding:20px}
+.tag{display:inline-block;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:900;background:#FFD400;color:#000}
+.card h3{margin:12px 0 8px;font-size:22px}
+.card p{color:#bbb;font-size:14px;line-height:1.6}
+.btn{display:block;text-align:center;margin-top:16px;padding:13px;background:#FFD400;color:#000;font-weight:900;border-radius:12px;text-decoration:none;font-size:16px}
+.about{max-width:900px;margin:20px auto;padding:30px;text-align:center;background:#111;border:2px solid #FFD400;border-radius:20px}
+.about h2 span{color:#FFD400}
+footer{text-align:center;padding:22px;color:#777;font-size:13px;border-top:1px solid #222}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.hero h1{font-size:32px}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">FANTASY<span> GAMES</span></div>
+<nav><a href="#games">Games</a><a href="#about">About</a></nav>
+</header>
+<div class="hero">
+<h1>FANTASY GAMES<br><span>PLAY FOR FREE</span></h1>
+<p>Car - Horror - Bike - All Games In One Place, Totally Free!</p>
+<a href="#games">PLAY NOW</a>
+</div>
+<div class="wrap" id="games">
+<h2>My <span>Games</span></h2>
+<p class="sub">Choose your favourite game and start playing!</p>
+<div class="grid">
+<div class="card">
+<img src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800">
+<div class="body">
+<span class="tag">CAR GAME</span>
+<h3>My Car Game</h3>
+<p>Drive fast, beat the traffic and enjoy the ultimate car racing experience.</p>
+<a class="btn" href="car-game.html">PLAY NOW</a>
+</div>
+</div>
+<div class="card">
+<img src="https://images.unsplash.com/photo-1509557965875-b88c97052f0e?w=800">
+<div class="body">
+<span class="tag">HORROR GAME</span>
+<h3>My Horror Game</h3>
+<p>Enter the dark world, survive the fear and escape if you can.</p>
+<a class="btn" href="horror-game.html">PLAY NOW</a>
+</div>
+</div>
+<div class="card">
+<img src="https://images.unsplash.com/photo-1558981403-c5f9899a28bc?w=800">
+<div class="body">
+<span class="tag">BIKE GAME</span>
+<h3>My Bike Game</h3>
+<p>Ride your bike, perform stunts and become the bike racing champion.</p>
+<a class="btn" href="bike-game.html">PLAY NOW</a>
+</div>
+</div>
+</div>
+</div>
+<div class="about" id="about">
+<h2>About <span>Me</span></h2>
+<p style="color:#bbb;margin-top:10px">Hi! I am a Game Developer. Play my games and let me know how you liked them!</p>
+</div>
+<footer>© 2026 FANTASY GAMES - Made in India</footer>
+</body>
+</html>
