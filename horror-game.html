@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><title>Nani ka Ghar – Granny Horror 16:9</title>
+<meta name="claude:search" content="Granny-style first-person horror escape game in 16:9 landscape. Ek haunted ghar ke rooms mein furniture khojkar 3 chabiyan dhundho, phir darwaza kholkar bhaago. Granny bhoot awaaz sunkar aati hai aur dekh le to peecha karti hai. Mobile touch controls.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:#000;overflow:hidden;touch-action:none;font-family:system-ui,sans-serif;color:#eee;-webkit-user-select:none;user-select:none}
+#st{position:fixed;inset:0;overflow:hidden}
+#c{width:100%;height:100%;display:block;image-rendering:pixelated}
+.fx{position:absolute;inset:0;pointer-events:none}
+#vig{background:radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.92) 100%)}
+#dng{background:radial-gradient(ellipse at center,transparent 30%,rgba(190,0,0,.85) 100%);opacity:0}
+#hud{position:absolute;left:14px;top:8px;font-weight:700;text-shadow:0 0 6px #000;pointer-events:none}
+#msg{position:absolute;left:15%;right:15%;bottom:20%;text-align:center;font-size:15px;color:#ffd9a0;text-shadow:0 0 8px #000;opacity:0;transition:opacity .4s;pointer-events:none}
+#joy{position:fixed;width:90px;height:90px;margin:-45px 0 0 -45px;border:2px solid rgba(255,255,255,.25);border-radius:50%;display:none;pointer-events:none;z-index:5}
+#knob{position:absolute;left:30px;top:30px;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.35)}
+#sb,#hdb{position:absolute;right:5%;bottom:12%;display:none;background:rgba(160,20,20,.85);color:#fff;border:2px solid #fff3;border-radius:14px;padding:12px 18px;font-size:16px;font-weight:700}
+#hdb{bottom:30%;background:rgba(30,60,120,.9)}
+#pb{position:absolute;left:35%;right:35%;bottom:12%;height:6px;background:#333;display:none}#pf{height:100%;width:0;background:#e44}
+#ov,#rot{position:fixed;inset:0;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;gap:10px;z-index:9}
+#rot{display:none;background:#000;z-index:10;font-size:20px}
+@media (orientation:portrait){#rot{display:flex}}
+#ov h1{margin:0;font-size:28px;color:#c22}
+#ov p{margin:0;max-width:460px;line-height:1.4;color:#ccc;font-size:14px}
+#ov button{background:#a11;color:#fff;border:0;border-radius:10px;padding:12px 32px;font-size:18px;font-weight:700}
+</style></head><body>
+<div id="st"><canvas id="c"></canvas><div id="vig" class="fx"></div><div id="dng" class="fx"></div>
+<div id="hud"><span id="k">🔑 0/3</span></div><div id="msg"></div>
+<div id="pb"><div id="pf"></div></div><button id="sb">🔍 KHOJO</button><button id="hdb">🫣 CHHUPO</button></div>
+<div id="joy"><div id="knob"></div></div>
+<div id="rot">📱↻<br>Phone ko horizontal (landscape) karo</div>
+<div id="ov"><h1>NANI KA GHAR</h1>
+<p>Tum Dadi ke haunted ghar mein kaid ho. 3 chabiyan 🔑 almaari, sandook aur furniture ke andar chhupi hain. Furniture ke paas jaake <b>🔍 KHOJO</b> dabao.</p>
+<p>⚠️ Khojne ki awaaz Dadi sunti hai. Woh tumhe dekh le to peecha karegi. 3 chabiyan lekar laal darwaza kholo aur bhaag jao.</p>
+<p>Left: chalo • Right: swipe karke ghumo (upar-neeche bhi dekh sakte ho). Dadi paas aaye to <b>🫣 CHHUPO</b> dabake almaari, bed ya cupboard mein chhup jao. Headphones lagao.</p>
+<p>Easy: chabi ki doori dikhti hai • Hard: Dadi tez hai aur door se dekh leti hai</p><div style="display:flex;gap:8px"><button onclick="go(0)">😌 Easy</button><button onclick="go(1)">😰 Normal</button><button onclick="go(2)">💀 Hard</button></div></div>
+<script>
+let MAP=["#################","#.....#.....#...#","#.....#.....#...#","#.....#.....#...#","###.#####.#####.#","#...............#","#...............#","###.#####.#####.#","#.....#.....#...#","#.....#.....#...#","#.....#.....#...#","#.....#.....#...D","#################"];
+let W=256;const H=144,cv=document.getElementById('c'),g=cv.getContext('2d'),$=id=>document.getElementById(id),zb=new Float32Array(480);function rs(){W=Math.max(200,Math.min(460,Math.round(H*innerWidth/innerHeight)));cv.width=W;cv.height=H}rs();addEventListener('resize',rs);
+// sprites
+const mk=(w,h,r)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const s=c.getContext('2d');r.forEach(q=>{s.fillStyle=q[0];s.fillRect(q[1],q[2],q[3],q[4])});return c};
+const TD={wardrobe:[32,64,.85,[['#4a2e1a',0,0,32,64],['#5e3b22',2,2,13,60],['#5e3b22',17,2,13,60],['#d4a23a',12,30,2,6],['#d4a23a',18,30,2,6]]],
+bed:[64,28,.4,[['#3b2616',0,8,64,20],['#8a1c1c',2,6,44,14],['#ddd',46,4,16,10],['#2a1a0e',0,0,4,28],['#2a1a0e',60,0,4,28]]],
+sofa:[64,32,.45,[['#2f5a3a',0,8,64,24],['#3d7049',4,0,56,14],['#244a2f',0,10,8,22],['#244a2f',56,10,8,22]]],
+table:[48,32,.4,[['#6b4a2a',0,0,48,8],['#4a321c',4,8,5,24],['#4a321c',39,8,5,24]]],
+cabinet:[40,56,.8,[['#8a6a45',0,0,40,56],['#a58157',2,2,17,52],['#a58157',21,2,17,52],['#222',16,26,2,6],['#222',22,26,2,6]]],
+fridge:[32,64,.9,[['#b8bcc0',0,0,32,64],['#9a9ea2',0,22,32,2],['#444',26,8,2,10],['#444',26,30,2,14]]],
+desk:[48,32,.45,[['#5a3d22',0,0,48,8],['#46301b',2,8,18,22],['#46301b',34,8,12,22],['#222',9,16,5,2]]],
+shelf:[32,64,.85,[['#3a2616',0,0,32,64],['#a33',3,4,6,14],['#36a',10,6,5,12],['#3a3',16,4,6,14],['#cc3',23,6,6,12],['#a33',3,26,5,14],['#3a3',9,28,7,12],['#36a',18,26,8,14],['#3a3',4,48,8,12],['#cc3',14,50,10,10]]],
+cupboard:[40,56,.8,[['#2f4a3a',0,0,40,56],['#3f6150',3,3,34,24],['#3f6150',3,30,34,24],['#d4a23a',17,13,6,3],['#d4a23a',17,40,6,3]]],
+crate:[32,24,.3,[['#7a5a30',0,0,32,24],['#5a4020',0,10,32,3],['#5a4020',14,0,3,24]]]};
+for(const k in TD){const d=TD[k];TD[k]={w:d[0],h:d[1],hf:d[2],c:mk(d[0],d[1],d[3])}}
+const gs=mk(64,96,[['#2a2438',18,36,28,60],['#2a2438',8,40,10,34],['#2a2438',46,40,10,34],['#d9d4c8',6,72,8,8],['#d9d4c8',50,72,8,8],['#8f8a85',16,6,32,30],['#8f8a85',12,14,6,40],['#8f8a85',46,14,6,40],['#cfc8b8',22,14,20,24],['#e00',25,22,5,5],['#e00',35,22,5,5],['#200',27,32,12,5],['#ccc',29,32,2,3],['#ccc',34,32,2,3],['#555',30,50,4,46]]);
+let FD=[['wardrobe',1.5,1.5,'Almaari',1],['bed',4.5,1.5,'Bed'],['sofa',8.5,1.5,'Sofa'],['table',10.5,2.5,'Mez'],['cabinet',15.5,1.5,'Kitchen Almaari',1],['fridge',13.5,1.5,'Fridge'],['desk',1.5,9.5,'Desk'],['shelf',4.5,10.5,'Kitaabon ki shelf'],['cupboard',7.5,8.5,'Purani Almaari',1],['table',10.5,10.5,'Dining Mez'],['crate',15.5,9.5,'Sandook']].map(a=>({t:a[0],x:a[1],y:a[2],n:a[3],hide:['wardrobe','bed','cupboard','cabinet'].includes(a[0])}));
+let FS=new Set(FD.map(f=>(f.x|0)+','+(f.y|0)));
+let WP=[[3,2],[9,2],[14,2],[3,9],[9,9],[14,9],[8,5],[2,5],[13,5]];
+// audio
+let AC;
+function au(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),n=AC.createGain();o.type='sawtooth';o.frequency.value=46;n.gain.value=.025;o.connect(n).connect(AC.destination);o.start();const o2=AC.createOscillator(),l=AC.createOscillator(),lg=AC.createGain(),n2=AC.createGain();o2.type='triangle';o2.frequency.value=69;l.frequency.value=.15;lg.gain.value=.02;n2.gain.value=.02;l.connect(lg).connect(n2.gain);o2.connect(n2).connect(AC.destination);o2.start();l.start();setInterval(()=>{if(S==='menu')return;const sc=[196,207.7,233.1,277.2,293.7];blip(sc[Math.random()*5|0]*(Math.random()<.5?1:2),2.5,.05,'sine')},2600)}catch(e){AC=null}}
+function blip(f,d,v,ty){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),n=AC.createGain();o.type=ty||'sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f/3),t+d);n.gain.setValueAtTime(v,t);n.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(n).connect(AC.destination);o.start(t);o.stop(t+d)}
+const thump=v=>blip(58,.25,v);
+// state
+let S='menu',px=1.5,py=5.5,a=0,keys=0,gr,grace,hb=1,tm=0,msgT,scare,last=0,bobT=0,sf=null,sr=0,hid=null,hz0=0,chk=0,DF=1,seen=0,mus=0;const DIF=[{sp:.75,sight:5,glow:99,dist:1,grace:15},{sp:1,sight:7,glow:4.5,dist:0,grace:10},{sp:1.1,sight:9,glow:2.5,dist:0,grace:6}];
+function show(m,ms){const e=$('msg');e.textContent=m;e.style.opacity=1;clearTimeout(msgT);msgT=setTimeout(()=>e.style.opacity=0,ms||2500)}
+function rst(){px=2.5;py=2.5;a=0;keys=0;sf=null;hid=null;hz0=0;genMap();gr={x:14.5,y:10.5,tx:null,ty:null,st:'p',gx:14,gy:10,lost:0};grace=DIF[DF].grace;hb=1;tm=0;$('k').textContent='🔑 0/3'}
+function go(d){if(d!==undefined)DF=d;au();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();screen.orientation.lock('landscape').catch(()=>{})}catch(e){}rst();$('ov').style.display='none';if(seen){begin()}else{seen=1;startCut()}}
+function begin(){S='play';$('hud').style.visibility='visible';show('Dadi ghar mein ghoom rahi hai… 3 chabiyan dhundo!',4000)}
+const cell=(x,y)=>(MAP[y|0]||'')[x|0];
+const solid=(x,y)=>{const c=cell(x,y);return !c||c==='#'||(c==='D'&&keys<3)||FS.has((x|0)+','+(y|0))};
+const free=(x,y)=>{const r=.2;return!(solid(x-r,y-r)||solid(x+r,y-r)||solid(x-r,y+r)||solid(x+r,y+r))};
+// input
+const J={id:null,x:0,y:0,dx:0,dy:0},L={id:null,x:0},K={};
+addEventListener('pointerdown',e=>{if(S!=='play'||e.target.closest('button'))return;
+if(e.clientX<innerWidth/2&&J.id==null){J.id=e.pointerId;J.x=e.clientX;J.y=e.clientY;const j=$('joy');j.style.display='block';j.style.left=J.x+'px';j.style.top=J.y+'px'}
+else if(e.clientX>=innerWidth/2&&L.id==null){L.id=e.pointerId;L.x=e.clientX;L.y=e.clientY}});
+addEventListener('pointermove',e=>{if(e.pointerId===J.id){let dx=(e.clientX-J.x)/45,dy=(e.clientY-J.y)/45,l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}J.dx=dx;J.dy=dy;$('knob').style.transform=`translate(${dx*30}px,${dy*30}px)`}
+else if(e.pointerId===L.id){if(!hid){a+=(e.clientX-L.x)*.008;hz0=Math.max(-H*.3,Math.min(H*.3,hz0-(e.clientY-L.y)*.4))}L.x=e.clientX;L.y=e.clientY}});
+const up=e=>{if(e.pointerId===J.id){J.id=null;J.dx=J.dy=0;$('joy').style.display='none';$('knob').style.transform=''}if(e.pointerId===L.id)L.id=null};
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+addEventListener('keydown',e=>{K[e.key.toLowerCase()]=1;if(e.key==='e'||e.key===' ')srch();if(e.key==='h')hideT()});addEventListener('keyup',e=>K[e.key.toLowerCase()]=0);
+$('sb').addEventListener('pointerdown',e=>{e.stopPropagation();srch()});
+function near(){let b=null,bd=1.5;for(const f of FD){if(f.done)continue;const d=Math.hypot(f.x-px,f.y-py);if(d<bd){bd=d;b=f}}return b}
+function noise(){if(grace<=0&&gr.st!=='c'){gr.st='i';gr.gx=px|0;gr.gy=py|0;gr.tx=null}}
+function srch(){if(S!=='play'||sf||hid)return;const f=near();if(!f)return;sf=f;sr=0;noise();blip(200,.6,.2,'triangle');show('Khoj rahe ho… '+f.n,1800)}
+$('hdb').addEventListener('pointerdown',e=>{e.stopPropagation();hideT()});
+function nearH(){let b=null,bd=1.5;for(const f of FD){if(!f.hide)continue;const d=Math.hypot(f.x-px,f.y-py);if(d<bd){bd=d;b=f}}return b}
+function hideT(){if(S!=='play')return;if(hid){hid=null;chk=0;blip(250,.4,.15,'triangle');show('Bahar aa gaye',1200);return}
+const f=nearH();if(!f||sf)return;if(grace<=0&&see()){show('Dadi dekh rahi hai! Abhi chhup nahi sakte!',1800);return}
+hid=f;chk=0;J.dx=J.dy=0;blip(250,.4,.15,'triangle');show('Tum '+f.n+' mein chhup gaye… saans roko 🤫',2500)}
+// granny AI
+function nextStep(){const D=MAP.map(r=>Array(r.length).fill(-1)),q=[[gr.gx,gr.gy]];D[gr.gy][gr.gx]=0;const N=[[1,0],[-1,0],[0,1],[0,-1]];
+for(let i=0;i<q.length;i++){const[x,y]=q[i];for(const[dx,dy]of N){const nx=x+dx,ny=y+dy,c=cell(nx,ny);if(c&&c!=='#'&&c!=='D'&&D[ny][nx]<0){D[ny][nx]=D[y][x]+1;q.push([nx,ny])}}}
+const cx=gr.x|0,cy=gr.y|0;let b=[cx,cy],bd=D[cy][cx]<0?1e9:D[cy][cx];for(const[dx,dy]of N){const nx=cx+dx,ny=cy+dy;if(cell(nx,ny)&&D[ny][nx]>=0&&D[ny][nx]<bd){bd=D[ny][nx];b=[nx,ny]}}
+gr.tx=b[0]+.5;gr.ty=b[1]+.5}
+function see(){const dx=px-gr.x,dy=py-gr.y,d=Math.hypot(dx,dy);if(d>DIF[DF].sight)return false;for(let s=.3;s<d;s+=.25){const c=cell(gr.x+dx/d*s,gr.y+dy/d*s);if(c==='#'||c==='D')return false}return true}
+function genMap(){const R=5,Q=4,w=R*4+1,h=Q*4+1;MAP=Array.from({length:h},()=>Array(w).fill('#'));
+for(let j=0;j<Q;j++)for(let i=0;i<R;i++)for(let y=0;y<3;y++)for(let x=0;x<3;x++)MAP[4*j+1+y][4*i+1+x]='.';
+const opn=(i,j,k,l)=>{MAP[2*(j+l)+2][2*(i+k)+2]='.'},vis=new Set(['0,0']),st=[[0,0]];
+while(st.length){const[i,j]=st[st.length-1],nb=[[i+1,j],[i-1,j],[i,j+1],[i,j-1]].filter(([p,q])=>p>=0&&q>=0&&p<R&&q<Q&&!vis.has(p+','+q));
+if(!nb.length){st.pop();continue}const[p,q]=nb[Math.random()*nb.length|0];opn(i,j,p,q);vis.add(p+','+q);st.push([p,q])}
+for(let n=0;n<8;n++){const i=Math.random()*R|0,j=Math.random()*Q|0;if(Math.random()<.5&&i<R-1)opn(i,j,i+1,j);else if(j<Q-1)opn(i,j,i,j+1)}
+MAP[14][20]='D';
+const TY=['wardrobe','bed','sofa','table','cabinet','fridge','desk','shelf','cupboard','crate'],NM={wardrobe:'Almaari',bed:'Bed',sofa:'Sofa',table:'Mez',cabinet:'Kitchen Almaari',fridge:'Fridge',desk:'Desk',shelf:'Kitaabon ki shelf',cupboard:'Purani Almaari',crate:'Sandook'};let pool=[];FD=[];WP=[];
+for(let j=0;j<Q;j++)for(let i=0;i<R;i++){WP.push([4*i+2,4*j+2]);if(!i&&!j)continue;if(!pool.length)pool=[...TY].sort(()=>Math.random()-.5);const t=pool.pop();FD.push({t,x:4*i+(Math.random()<.5?1:3)+.5,y:4*j+(Math.random()<.5?1:3)+.5,n:NM[t],hide:['wardrobe','bed','cupboard','cabinet'].includes(t),done:0,key:0})}
+[...FD].sort(()=>Math.random()-.5).slice(0,3).forEach(f=>f.key=1);FS=new Set(FD.map(f=>(f.x|0)+','+(f.y|0)))}
+let ct=0,cpi=0,cf={};
+const CAP=[[0,'Raat ke 2 baje… tum sunsaan sadak par akele ghar ki taraf chal rahe the.'],[5,'Peeche se kisi ke dheere-dheere aane ki awaaz aayi…'],[9.2,'“Ab tum kahin nahi jaaoge, beta…” 👵'],[11.8,'Aankh khuli to tum ek bhool-bhulaiya jaise purane ghar mein the…']];
+function startCut(){S='cut';ct=0;cpi=0;cf={};$('hud').style.visibility='hidden';$('dng').style.opacity=0;addEventListener('pointerdown',()=>{if(S==='cut')ct=99})}
+function cutDraw(dt){ct+=dt;const t=ct;if(cpi<CAP.length&&t>=CAP[cpi][0]){show(CAP[cpi][1],4200);cpi++}
+const sk=g.createLinearGradient(0,0,0,H);sk.addColorStop(0,'#04050c');sk.addColorStop(1,'#1c1c30');g.fillStyle=sk;g.fillRect(0,0,W,H);
+g.fillStyle='#d8d8c0';g.beginPath();g.arc(W*.82,H*.18,8,0,7);g.fill();
+const hx=W*.6;g.fillStyle='#07070b';g.fillRect(hx,H*.4,44,26);g.beginPath();g.moveTo(hx-4,H*.4);g.lineTo(hx+22,H*.27);g.lineTo(hx+48,H*.4);g.fill();g.fillStyle='#ffcc55';g.fillRect(hx+8,H*.45,4,5);
+g.fillStyle='#0b0b10';g.fillRect(0,H*.62,W,H*.38);g.fillStyle='#2a2a32';g.beginPath();g.moveTo(W*.46,H*.62);g.lineTo(W*.54,H*.62);g.lineTo(W*.9,H);g.lineTo(W*.1,H);g.fill();
+const mv=t<5?t:5;g.fillStyle='#777';for(let i=0;i<6;i++){const p=(i/6+mv*.5)%1,y=H*.62+p*p*H*.38;g.fillRect(W*.5-.5-p*3,y,1+p*6,2+p*6)}
+g.fillStyle='#040406';for(let i=0;i<9;i++){const x=((i*60-mv*30)%540+540)%540-50;g.fillRect(x,H*.32,4,H*.32);g.beginPath();g.moveTo(x-12,H*.46);g.lineTo(x+2,H*.18);g.lineTo(x+16,H*.46);g.fill()}
+const bx=W*.32,by=H*.86,sw=t<5?Math.sin(t*9):0;g.fillStyle='#000';g.beginPath();g.arc(bx,by-30,5,0,7);g.fill();g.fillRect(bx-5,by-25,10,16);g.fillRect(bx-4+sw*3,by-9,3,9);g.fillRect(bx+1-sw*3,by-9,3,9);
+if(t>=5&&t<9.2){const k=(t-5)/4.2,gh=H*(.2+.5*k);g.globalAlpha=Math.min(1,k*2);g.drawImage(gs,W*(.8-.3*k)-gh*.33,H*.9-gh,gh*.67,gh);g.globalAlpha=1;cf.h=(cf.h||0)-dt;if(cf.h<=0){thump(.5);cf.h=.6}}
+g.fillStyle='rgba(170,180,200,'+(t>4?.15:.06)+')';g.fillRect(0,H*.5,W,H*.5);
+if(t>=9.2&&t<11.6){if(!cf.s){cf.s=1;blip(900,1.2,.4,'sawtooth');blip(300,1.2,.3,'square')}g.fillStyle=Math.random()<.5?'#500':'#a00';g.fillRect(0,0,W,H);const z=H*1.2,sh=(Math.random()-.5)*8;g.drawImage(gs,W/2-z*.33+sh,H/2-z/2+sh,z*.67,z)}
+if(t>11.6){g.fillStyle='rgba(0,0,0,'+Math.min(1,(t-11.6)/1.2)+')';g.fillRect(0,0,W,H)}
+if(t>=13.6)begin()}
+function fin(h,p,b){$('ov').innerHTML='<h1>'+h+'</h1><p>'+p+'</p><button onclick="go()">'+b+'</button>';$('ov').style.display='flex';$('dng').style.opacity=0;$('hdb').style.display='none';$('sb').style.display=$('pb').style.display='none'}
+function update(dt){
+tm+=dt;if(grace>0){grace-=dt;if(grace<=0)show('Dadi jaag gayi! 👵',2500)}
+if(K.arrowleft)a-=2*dt;if(K.arrowright)a+=2*dt;
+let f=-J.dy+(K.w||K.arrowup?1:0)-(K.s||K.arrowdown?1:0),s=J.dx+(K.d?1:0)-(K.a?1:0),l=Math.hypot(f,s);if(l>1){f/=l;s/=l}
+if(sf||hid){f=s=0;l=0}
+const dX=Math.cos(a),dY=Math.sin(a),v=2.1*dt,vx=(dX*f-dY*s)*v,vy=(dY*f+dX*s)*v;
+if(free(px+vx,py))px+=vx;if(free(px,py+vy))py+=vy;if(l>.05)bobT+=dt*9;
+let nk=1e9;if(keys<3)FD.forEach(f=>{if(f.key&&!f.done)nk=Math.min(nk,Math.hypot(f.x-px,f.y-py))});else nk=Math.hypot(20.5-px,14.5-py);if(DIF[DF].dist)$('k').textContent='🔑 '+keys+'/3  '+(keys<3?'📍':'🚪')+' '+Math.round(nk)+'m';
+const nf=hid?null:near(),nh=nearH();$('sb').style.display=nf&&!sf?'block':'none';$('hdb').style.display=(nh||hid)&&!sf?'block':'none';$('hdb').textContent=hid?'🚪 BAHAR NIKLO':'🫣 CHHUPO: '+(nh?nh.n:'');if(nf)$('sb').textContent='🔍 KHOJO: '+nf.n;
+$('pb').style.display=sf?'block':'none';
+if(sf){sr+=dt;$('pf').style.width=sr/1.8*100+'%';if(Math.hypot(sf.x-px,sf.y-py)>1.7){sf=null}else if(sr>=1.8){sf.done=1;if(sf.key){keys++;$('k').textContent='🔑 '+keys+'/3';blip(1200,.4,.2,'triangle');show(keys<3?'Chabi mili! '+keys+'/3':'Teeno chabiyan mil gayi! Ab laal darwaza dhundo 🚪',3500)}else{blip(120,.4,.2,'square');show('Yahan kuch nahi mila…',1800)}sf=null}}
+if(keys<3&&Math.hypot(20.5-px,14.5-py)<1.5)show('Darwaza band hai. 3 chabiyan chahiye.',1500);
+if(cell(px,py)==='D'){S='win';fin('Tum bach gaye! 🎉','Tum '+Math.round(tm)+' second mein ghar se bahar nikal gaye. Dadi andar hi reh gayi…','Phir Khelo')}
+// granny
+if(grace<=0){const sees=hid?false:see();
+if(sees){if(gr.st!=='c'){blip(700,.6,.25,'sawtooth');show('Dadi ne tumhe dekh liya!!',1800)}gr.st='c';gr.lost=5;gr.gx=px|0;gr.gy=py|0}
+else if(gr.st==='c'){gr.lost-=dt;if(gr.lost<=0)gr.st='i'}
+if(gr.tx==null||Math.hypot(gr.tx-gr.x,gr.ty-gr.y)<.06){if(gr.tx!=null){gr.x=gr.tx;gr.y=gr.ty}
+if((gr.x|0)===gr.gx&&(gr.y|0)===gr.gy&&gr.st!=='c'){const w=WP[Math.random()*WP.length|0];gr.gx=w[0];gr.gy=w[1];gr.st='p'}nextStep()}
+const sp=(gr.st==='c'?1.5+.15*keys:gr.st==='i'?1.2:.9)*dt*DIF[DF].sp,d=Math.hypot(gr.tx-gr.x,gr.ty-gr.y)||1;
+gr.x+=(gr.tx-gr.x)/d*Math.min(sp,d);gr.y+=(gr.ty-gr.y)/d*Math.min(sp,d);
+if(Math.hypot(gr.x-px,gr.y-py)<.6&&S==='play'&&!hid){S='scare';scare=1.3;blip(900,1.1,.35,'sawtooth');blip(300,1.1,.3,'square');$('sb').style.display=$('pb').style.display='none'}}
+const dist=Math.hypot(gr.x-px,gr.y-py);
+if(gr.st==='c'&&grace<=0&&!hid){mus-=dt;if(mus<=0){blip(110,.5,.14,'sawtooth');mus=.55}}
+if(hid&&grace<=0&&S==='play'){if(dist<1.5){if(chk===0)show('Dadi paas hai… hilna mat 😨',2500);chk+=dt;if(chk>2.5){if(Math.random()<.2+.15*DF){hid=null;chk=0;S='scare';scare=1.3;blip(900,1.1,.35,'sawtooth')}else{chk=0;const w=WP[Math.random()*WP.length|0];gr.gx=w[0];gr.gy=w[1];gr.st='p';gr.tx=null;show('Dadi chali gayi… 😮‍💨',2500)}}}else chk=0}
+hb-=dt;if(hb<=0&&dist<9){thump(.45);setTimeout(()=>thump(.3),170);hb=Math.max(.35,Math.min(1.6,dist/6))}
+$('dng').style.opacity=grace>0?0:Math.max(0,1-dist/5)*(.6+.4*Math.sin(tm*8))*(gr.st==='c'?1:.5)}
+// render
+function draw(){
+const dX=Math.cos(a),dY=Math.sin(a),pl=.476*W/H,plX=-dY*pl,plY=dX*pl,hz=H/2+hz0+Math.sin(bobT)*1.2;
+const flick=.85+.15*Math.sin(tm*23)*Math.sin(tm*7.3)+(Math.random()<.01?-.4:0);
+g.fillStyle='#030303';g.fillRect(0,0,W,H);
+const fg=g.createLinearGradient(0,hz,0,H);fg.addColorStop(0,'#000');fg.addColorStop(1,'#2a1a10');g.fillStyle=fg;g.fillRect(0,hz,W,H-hz);
+for(let x=0;x<W;x++){const cm=2*x/W-1,rx=dX+plX*cm,ry=dY+plY*cm;let mx=px|0,my=py|0;const ddx=Math.abs(1/rx),ddy=Math.abs(1/ry);let sx,sy,sdx,sdy,side=0,c;
+if(rx<0){sx=-1;sdx=(px-mx)*ddx}else{sx=1;sdx=(mx+1-px)*ddx}
+if(ry<0){sy=-1;sdy=(py-my)*ddy}else{sy=1;sdy=(my+1-py)*ddy}
+for(let i=0;i<40;i++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}c=(MAP[my]||'')[mx];if(!c||c==='#'||c==='D')break}
+const pd=Math.max(.05,side?sdy-ddy:sdx-ddx);zb[x]=pd;
+let wx=side?px+pd*rx:py+pd*ry;wx-=Math.floor(wx);
+const h=H*1.05/pd,lt=Math.min(1,1.6/(1+pd*pd*.55))*flick*(side?.72:1);
+let r,gg,b;if(c==='D'){if(keys>=3){const p=.7+.3*Math.sin(tm*5);r=40*p;gg=190*p;b=70*p}else{r=150;gg=18;b=18}}else{const m=wx*6%1<.08?.6:1;r=112*m;gg=88*m;b=70*m}
+g.fillStyle=`rgb(${r*lt|0},${gg*lt|0},${b*lt|0})`;g.fillRect(x,hz-h/2,1,h)}
+const list=FD.map(f=>({x:f.x,y:f.y,f}));list.push({x:gr.x,y:gr.y});
+list.forEach(o=>o.d=Math.hypot(o.x-px,o.y-py));list.sort((p,q)=>q.d-p.d);
+const inv=1/(plX*dY-dX*plY);
+for(const o of list){const dx=o.x-px,dy=o.y-py,tx=inv*(dY*dx-dX*dy),ty=inv*(-plY*dx+plX*dy);if(ty<.15)continue;
+const scx=W/2*(1+tx/ty),size=H*1.05/ty,lt=Math.max(0,Math.min(1,1.6/(1+ty*ty*.55)*flick));
+if(o.f){const d=TD[o.f.t],gh=size*d.hf,gw=gh*d.w/d.h,top=hz+size/2-gh,x0=scx-gw/2;
+for(let col=Math.max(0,x0|0);col<Math.min(W,x0+gw);col++){if(zb[col]<ty)continue;g.drawImage(d.c,Math.min(d.w-1,((col-x0)/gw*d.w)|0),0,1,d.h,col,top,1,gh);g.fillStyle=`rgba(0,0,0,${1-lt})`;g.fillRect(col,top,1,gh)}
+if(o.f.key&&!o.f.done&&o.d<DIF[DF].glow&&zb[Math.max(0,Math.min(W-1,scx|0))]>=ty){g.fillStyle='rgba(255,215,60,'+(.55+.4*Math.sin(tm*5))+')';g.beginPath();g.arc(scx,top+gh*.3,Math.max(1.5,size*.05),0,7);g.fill()}}
+else{const gh=size*.8,gw=gh*.67,top=hz+size/2-gh,x0=scx-gw/2;g.globalAlpha=Math.max(.25,Math.min(1,lt*1.2));
+for(let col=Math.max(0,x0|0);col<Math.min(W,x0+gw);col++){if(zb[col]<ty)continue;g.drawImage(gs,Math.min(63,((col-x0)/gw*64)|0),0,1,96,col,top,1,gh)}g.globalAlpha=1}}if(hid){g.fillStyle='#000';g.fillRect(0,0,W,H*.38);g.fillRect(0,H*.58,W,H*.42)}}
+function drawScare(dt){scare-=dt;const sh=(Math.random()-.5)*8,z=H*1.2;g.fillStyle=Math.random()<.5?'#400':'#a00';g.fillRect(0,0,W,H);g.drawImage(gs,W/2-z*.33+sh,H/2-z/2+sh,z*.67,z);
+if(scare<=0){S='dead';fin('Dadi ne pakad liya! 💀','Dadi ne tumhe dhundh liya. Is baar chupke se khojo aur tezi se bhaago.','Dobara Koshish Karo')}}
+function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
+if(S==='play'){update(dt);draw()}else if(S==='scare')drawScare(dt);else if(S==='cut')cutDraw(dt);else if(S==='menu'){tm+=dt;px=2.5;py=2.5;a=tm*.3;gr={x:-9,y:-9};keys=0;draw()}
+requestAnimationFrame(loop)}
+rst();requestAnimationFrame(loop);
+</script></body></html>
